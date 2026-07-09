@@ -12,6 +12,7 @@ from backend.ai_report import generate_ai_report
 from backend.scanner import scan_tickers
 from backend.explainability import generate_score_reasons
 from backend.portfolio import analyze_portfolio
+from backend.storage import save_stock_analysis, get_analysis_history
 
 
 st.set_page_config(
@@ -45,14 +46,15 @@ st.subheader("Market Intelligence System")
 
 st.write(
     "Sentinel analyzes company fundamentals, momentum, valuation, risk, "
-    "watchlists, and portfolio exposure."
+    "watchlists, portfolios, and saved analysis history."
 )
 
 
-tab1, tab2, tab3 = st.tabs([
+tab1, tab2, tab3, tab4 = st.tabs([
     "Single Stock Analysis",
     "Watchlist Scanner",
-    "Portfolio Guardian"
+    "Portfolio Guardian",
+    "Analysis History"
 ])
 
 
@@ -72,6 +74,8 @@ with tab1:
                 analysis = analyze_company(data)
                 report = generate_report(data, analysis)
                 reasons = generate_score_reasons(data, analysis)
+
+            save_stock_analysis(ticker, data, analysis)
 
             st.divider()
 
@@ -163,6 +167,8 @@ with tab1:
 
             st.header("🧠 Sentinel Rule-Based Report")
             st.text(report)
+
+            st.success("Analysis saved to Sentinel memory.")
 
             if use_ai:
                 st.divider()
@@ -334,3 +340,61 @@ with tab3:
             df[display_columns],
             use_container_width=True
         )
+
+
+with tab4:
+    st.header("💾 Analysis History")
+
+    st.write(
+        "This shows your most recent saved Sentinel analyses from the local SQLite database."
+    )
+
+    history_limit = st.slider(
+        "Number of records to show",
+        min_value=10,
+        max_value=200,
+        value=50,
+        step=10
+    )
+
+    refresh_button = st.button("Load History", key="history_button")
+
+    if refresh_button:
+        history = get_analysis_history(limit=history_limit)
+
+        if len(history) == 0:
+            st.warning("No saved analyses found yet. Run a stock analysis first.")
+        else:
+            df = pd.DataFrame(history)
+
+            st.dataframe(
+                df,
+                use_container_width=True
+            )
+
+            st.divider()
+
+            st.header("📊 Score History Summary")
+
+            col1, col2, col3 = st.columns(3)
+
+            with col1:
+                st.metric("Saved Analyses", len(df))
+
+            with col2:
+                st.metric("Average Score", round(df["overall"].mean(), 1))
+
+            with col3:
+                best_row = df.loc[df["overall"].idxmax()]
+                st.metric("Best Saved Score", f"{best_row['ticker']} — {best_row['overall']}/100")
+
+            st.divider()
+
+            st.header("📈 Recent Overall Scores")
+
+            chart_df = df[["timestamp", "ticker", "overall"]].copy()
+            chart_df["label"] = chart_df["timestamp"] + " - " + chart_df["ticker"]
+
+            st.line_chart(
+                chart_df.set_index("label")["overall"]
+            )
