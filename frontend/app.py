@@ -52,7 +52,7 @@ st.subheader("Market Intelligence System")
 
 st.write(
     "Sentinel analyzes company fundamentals, momentum, valuation, risk, "
-    "watchlists, portfolios, saved history, and stock comparisons."
+    "watchlists, portfolios, saved history, stock comparisons, and investor profiles."
 )
 
 
@@ -72,6 +72,12 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
 with tab1:
     ticker = st.text_input("Enter stock ticker", value="MSFT").upper()
 
+    profile = st.selectbox(
+        "Investor Profile",
+        ["Balanced", "Conservative", "Growth", "Speculative"],
+        index=0
+    )
+
     use_ai = st.checkbox("Generate Mistral AI analysis", value=False)
 
     analyze_button = st.button("Analyze Stock", key="single_stock_button")
@@ -82,7 +88,7 @@ with tab1:
                 data = get_company_data(ticker)
 
             with st.spinner("Sentinel is calculating scores..."):
-                analysis = analyze_company(data)
+                analysis = analyze_company(data, profile)
                 report = generate_report(data, analysis)
                 reasons = generate_score_reasons(data, analysis)
 
@@ -106,6 +112,8 @@ with tab1:
             st.divider()
 
             st.header("🛰 Sentinel Rating")
+
+            st.write(f"**Investor Profile:** {analysis['profile']}")
 
             st.metric("Final Sentinel Score", f"{analysis['overall']}/100")
             st.progress(int(analysis["overall"]) / 100)

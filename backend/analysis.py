@@ -1,4 +1,7 @@
-def analyze_company(data):
+from backend.profiles import get_profile_weights
+
+
+def analyze_company(data, profile_name="Balanced"):
 
     fortress = 50
     growth = 50
@@ -74,16 +77,19 @@ def analyze_company(data):
     risk = max(0, min(risk, 100))
 
 
+    weights = get_profile_weights(profile_name)
+
     overall = (
-        fortress * 0.30 +
-        growth * 0.25 +
-        momentum * 0.20 +
-        valuation * 0.15 +
-        (100 - risk) * 0.10
+        fortress * weights["fortress"] +
+        growth * weights["growth"] +
+        momentum * weights["momentum"] +
+        valuation * weights["valuation"] +
+        (100 - risk) * weights["risk"]
     )
 
 
     return {
+        "profile": profile_name,
         "fortress": round(fortress, 1),
         "growth": round(growth, 1),
         "valuation": round(valuation, 1),
