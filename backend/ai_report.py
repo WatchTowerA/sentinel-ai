@@ -15,10 +15,14 @@ Financial Data:
 - P/E Ratio: {company['pe_ratio']}
 - Profit Margin: {company['profit_margin']}
 - Revenue Growth: {company['revenue_growth']}
+- 6-Month Return: {company['six_month_return']}%
+- 1-Year Return: {company['one_year_return']}%
+- Above 200-Day Average: {company['above_200_day']}
 
 Sentinel Scores:
 - Fortress: {analysis['fortress']}/100
 - Growth Engine: {analysis['growth']}/100
+- Momentum: {analysis['momentum']}/100
 - Valuation: {analysis['valuation']}/100
 - Risk: {analysis['risk']}/100
 - Final Sentinel Score: {analysis['overall']}/100
