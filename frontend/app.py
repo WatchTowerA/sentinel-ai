@@ -13,6 +13,7 @@ from backend.scanner import scan_tickers
 from backend.explainability import generate_score_reasons
 from backend.portfolio import analyze_portfolio
 from backend.storage import save_stock_analysis, get_analysis_history
+from backend.comparison import compare_stocks
 
 
 st.set_page_config(
@@ -51,15 +52,16 @@ st.subheader("Market Intelligence System")
 
 st.write(
     "Sentinel analyzes company fundamentals, momentum, valuation, risk, "
-    "watchlists, portfolios, and saved analysis history."
+    "watchlists, portfolios, saved history, and stock comparisons."
 )
 
 
-tab1, tab2, tab3, tab4 = st.tabs([
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "Single Stock Analysis",
     "Watchlist Scanner",
     "Portfolio Guardian",
-    "Analysis History"
+    "Analysis History",
+    "Stock Comparison"
 ])
 
 
@@ -449,3 +451,173 @@ with tab4:
             st.line_chart(
                 chart_df.set_index("label")["overall"]
             )
+
+
+# ==========================================================
+# TAB 5: STOCK COMPARISON
+# ==========================================================
+
+with tab5:
+    st.header("⚖ Stock Comparison")
+
+    st.write(
+        "Compare two stocks side-by-side. Sentinel will analyze both companies "
+        "and show which one scores stronger based on fundamentals, growth, "
+        "momentum, valuation, and risk."
+    )
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        compare_ticker_one = st.text_input(
+            "First stock",
+            value="MSFT",
+            key="compare_stock_one"
+        ).upper()
+
+    with col2:
+        compare_ticker_two = st.text_input(
+            "Second stock",
+            value="AAPL",
+            key="compare_stock_two"
+        ).upper()
+
+    compare_button = st.button("Compare Stocks", key="compare_button")
+
+    if compare_button:
+        try:
+            with st.spinner("Sentinel is comparing both stocks..."):
+                comparison = compare_stocks(compare_ticker_one, compare_ticker_two)
+
+            stock_one = comparison["stock_one"]
+            stock_two = comparison["stock_two"]
+            winner = comparison["winner"]
+            loser = comparison["loser"]
+
+            st.divider()
+
+            st.header(f"{stock_one['ticker']} vs {stock_two['ticker']}")
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+                st.subheader(f"{stock_one['name']} ({stock_one['ticker']})")
+                st.metric("Final Score", f"{stock_one['overall']}/100")
+                st.progress(int(stock_one["overall"]) / 100)
+
+                st.write(f"**Price:** ${stock_one['price']}")
+                st.write(f"**Market Cap:** {format_number(stock_one['market_cap'])}")
+                st.write(f"**P/E Ratio:** {stock_one['pe_ratio']}")
+                st.write(f"**Profit Margin:** {stock_one['profit_margin']}")
+                st.write(f"**Revenue Growth:** {stock_one['revenue_growth']}")
+                st.write(f"**6-Month Return:** {stock_one['six_month_return']}%")
+                st.write(f"**1-Year Return:** {stock_one['one_year_return']}%")
+                st.write(f"**Above 200-Day Avg:** {stock_one['above_200_day']}")
+
+            with col2:
+                st.subheader(f"{stock_two['name']} ({stock_two['ticker']})")
+                st.metric("Final Score", f"{stock_two['overall']}/100")
+                st.progress(int(stock_two["overall"]) / 100)
+
+                st.write(f"**Price:** ${stock_two['price']}")
+                st.write(f"**Market Cap:** {format_number(stock_two['market_cap'])}")
+                st.write(f"**P/E Ratio:** {stock_two['pe_ratio']}")
+                st.write(f"**Profit Margin:** {stock_two['profit_margin']}")
+                st.write(f"**Revenue Growth:** {stock_two['revenue_growth']}")
+                st.write(f"**6-Month Return:** {stock_two['six_month_return']}%")
+                st.write(f"**1-Year Return:** {stock_two['one_year_return']}%")
+                st.write(f"**Above 200-Day Avg:** {stock_two['above_200_day']}")
+
+            st.divider()
+
+            st.header("🛰 Sentinel Score Breakdown")
+
+            comparison_data = {
+                "Category": [
+                    "Overall",
+                    "Fortress",
+                    "Growth",
+                    "Momentum",
+                    "Valuation",
+                    "Risk"
+                ],
+                stock_one["ticker"]: [
+                    stock_one["overall"],
+                    stock_one["fortress"],
+                    stock_one["growth"],
+                    stock_one["momentum"],
+                    stock_one["valuation"],
+                    stock_one["risk"]
+                ],
+                stock_two["ticker"]: [
+                    stock_two["overall"],
+                    stock_two["fortress"],
+                    stock_two["growth"],
+                    stock_two["momentum"],
+                    stock_two["valuation"],
+                    stock_two["risk"]
+                ]
+            }
+
+            comparison_df = pd.DataFrame(comparison_data)
+
+            st.dataframe(
+                comparison_df,
+                use_container_width=True
+            )
+
+            comparison_csv = convert_df_to_csv(comparison_df)
+
+            st.download_button(
+                label="Download Comparison as CSV",
+                data=comparison_csv,
+                file_name=f"sentinel_comparison_{stock_one['ticker']}_vs_{stock_two['ticker']}.csv",
+                mime="text/csv"
+            )
+
+            st.divider()
+
+            st.header("🏆 Sentinel Verdict")
+
+            if winner is None:
+                st.info(
+                    f"{stock_one['ticker']} and {stock_two['ticker']} are currently tied "
+                    f"with a Sentinel score of {stock_one['overall']}/100."
+                )
+            else:
+                score_gap = round(winner["overall"] - loser["overall"], 1)
+
+                st.success(
+                    f"{winner['ticker']} currently scores higher than "
+                    f"{loser['ticker']} by {score_gap} points."
+                )
+
+                st.write(f"**Winner:** {winner['ticker']} — {winner['overall']}/100")
+                st.write(f"**Runner-up:** {loser['ticker']} — {loser['overall']}/100")
+
+                st.write("### Why Sentinel favors this stock:")
+
+                if winner["fortress"] > loser["fortress"]:
+                    st.write("✓ Stronger financial fortress score.")
+
+                if winner["growth"] > loser["growth"]:
+                    st.write("✓ Stronger growth score.")
+
+                if winner["momentum"] > loser["momentum"]:
+                    st.write("✓ Stronger momentum score.")
+
+                if winner["valuation"] > loser["valuation"]:
+                    st.write("✓ More attractive valuation score.")
+
+                if winner["risk"] < loser["risk"]:
+                    st.write("✓ Lower risk score.")
+
+                st.write(
+                    "This is not a buy/sell recommendation. Sentinel is comparing "
+                    "available data quality, financial strength, momentum, valuation, "
+                    "and risk."
+                )
+
+        except Exception as e:
+            st.error("Sentinel encountered an error while comparing stocks.")
+            st.write(e)
