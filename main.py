@@ -51,6 +51,15 @@ Profit Margin:
 Revenue Growth:
 {data['revenue_growth']}
 
+6-Month Return:
+{data['six_month_return']}%
+
+1-Year Return:
+{data['one_year_return']}%
+
+Above 200-Day Average:
+{data['above_200_day']}
+
 
 ================================
       🛰 SENTINEL RATING
@@ -61,6 +70,9 @@ Revenue Growth:
 
 🚀 Growth Engine:
 {analysis['growth']}/100
+
+⚔ Momentum:
+{analysis['momentum']}/100
 
 💰 Valuation:
 {analysis['valuation']}/100

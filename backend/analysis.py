@@ -3,6 +3,7 @@ def analyze_company(data):
     fortress = 50
     growth = 50
     valuation = 50
+    momentum = 50
     risk = 50
 
 
@@ -10,24 +11,46 @@ def analyze_company(data):
     if data["profit_margin"] != "Unavailable":
         if data["profit_margin"] > 0.25:
             fortress += 30
+        elif data["profit_margin"] > 0.10:
+            fortress += 15
         elif data["profit_margin"] < 0:
             fortress -= 25
 
 
     # Growth Score
     if data["revenue_growth"] != "Unavailable":
-        if data["revenue_growth"] > 0.15:
+        if data["revenue_growth"] > 0.20:
             growth += 35
+        elif data["revenue_growth"] > 0.10:
+            growth += 20
         elif data["revenue_growth"] < 0:
             growth -= 20
 
 
     # Valuation Score
     if data["pe_ratio"] != "Unavailable":
-        if data["pe_ratio"] < 25:
-            valuation += 30
+        if data["pe_ratio"] < 20:
+            valuation += 35
+        elif data["pe_ratio"] < 30:
+            valuation += 20
         elif data["pe_ratio"] > 50:
             valuation -= 25
+
+
+    # Momentum Score
+    if data["six_month_return"] != "Unavailable":
+        if data["six_month_return"] > 20:
+            momentum += 30
+        elif data["six_month_return"] > 5:
+            momentum += 15
+        elif data["six_month_return"] < -10:
+            momentum -= 20
+
+    if data["above_200_day"] != "Unavailable":
+        if data["above_200_day"] is True:
+            momentum += 15
+        else:
+            momentum -= 15
 
 
     # Risk Score
@@ -37,18 +60,26 @@ def analyze_company(data):
         elif data["pe_ratio"] < 25:
             risk -= 15
 
+    if data["six_month_return"] != "Unavailable":
+        if data["six_month_return"] < -20:
+            risk += 25
+        elif data["six_month_return"] > 40:
+            risk += 10
+
 
     fortress = max(0, min(fortress, 100))
     growth = max(0, min(growth, 100))
     valuation = max(0, min(valuation, 100))
+    momentum = max(0, min(momentum, 100))
     risk = max(0, min(risk, 100))
 
 
     overall = (
-        fortress * 0.35 +
-        growth * 0.30 +
-        valuation * 0.20 +
-        (100 - risk) * 0.15
+        fortress * 0.30 +
+        growth * 0.25 +
+        momentum * 0.20 +
+        valuation * 0.15 +
+        (100 - risk) * 0.10
     )
 
 
@@ -56,6 +87,7 @@ def analyze_company(data):
         "fortress": round(fortress, 1),
         "growth": round(growth, 1),
         "valuation": round(valuation, 1),
+        "momentum": round(momentum, 1),
         "risk": round(risk, 1),
         "overall": round(overall, 1)
     }
