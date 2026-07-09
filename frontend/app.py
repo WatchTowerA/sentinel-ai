@@ -8,7 +8,6 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 from backend.market_data import get_company_data
 from backend.analysis import analyze_company
 from backend.report import generate_report
-from backend.ai_report import generate_ai_report
 from backend.scanner import scan_tickers
 from backend.explainability import generate_score_reasons
 from backend.portfolio import analyze_portfolio
@@ -53,6 +52,17 @@ def convert_df_to_csv(df):
 st.title("🛰 Sentinel AI")
 st.subheader("Market Intelligence System")
 
+st.warning(
+    "Sentinel is for educational and research purposes only. "
+    "It does not provide financial advice, buy/sell recommendations, "
+    "or guaranteed investment outcomes."
+)
+
+st.info(
+    "AI-written reports are disabled for this beta release. "
+    "Sentinel is currently using rule-based scoring and market data analysis."
+)
+
 st.write(
     "Sentinel analyzes company fundamentals, momentum, valuation, risk, "
     "watchlists, portfolios, saved history, stock comparisons, and investor profiles."
@@ -94,8 +104,6 @@ with tab1:
         key="single_profile"
     )
 
-    use_ai = st.checkbox("Generate Mistral AI analysis", value=False)
-
     analyze_button = st.button("Analyze Stock", key="single_stock_button")
 
     if analyze_button:
@@ -129,7 +137,7 @@ with tab1:
 
             st.header("🛰 Sentinel Rating")
 
-            st.write(f"**Investor Profile:** {analysis['profile']}")
+            st.write(f"**Investor Profile:** {analysis.get('profile', profile)}")
 
             st.metric("Final Sentinel Score", f"{analysis['overall']}/100")
             st.progress(int(analysis["overall"]) / 100)
@@ -205,15 +213,6 @@ with tab1:
 
             st.success("Analysis saved to Sentinel memory.")
 
-            if use_ai:
-                st.divider()
-                st.header("🤖 Mistral AI Analysis")
-
-                with st.spinner("Mistral is generating Sentinel's AI report..."):
-                    ai_report = generate_ai_report(data, analysis)
-
-                st.write(ai_report)
-
         except Exception as e:
             st.error("Sentinel encountered an error.")
             st.write(e)
@@ -240,7 +239,7 @@ with tab2:
 
     ticker_input = st.text_area(
         "Tickers",
-        value="MSFT\nAAPL\nNVDA\nGME\nBABA",
+        value="MSFT\nAAPL\nNVDA\nAMD\nBABA",
         height=180
     )
 
@@ -256,10 +255,11 @@ with tab2:
 
         st.header("🛰 Ranked Results")
         st.write(f"**Investor Profile:** {watchlist_profile}")
+        st.success("Watchlist scan complete.")
 
         df = pd.DataFrame(results)
 
-        display_columns = [
+        desired_columns = [
             "ticker",
             "name",
             "profile",
@@ -274,6 +274,8 @@ with tab2:
             "six_month_return",
             "one_year_return"
         ]
+
+        display_columns = [column for column in desired_columns if column in df.columns]
 
         st.dataframe(
             df[display_columns],
@@ -299,7 +301,7 @@ with tab2:
             st.subheader(f"{index}. {stock['ticker']} — {stock['overall']}/100")
 
             st.write(f"**Company:** {stock['name']}")
-            st.write(f"**Profile:** {stock['profile']}")
+            st.write(f"**Profile:** {stock.get('profile', watchlist_profile)}")
             st.write(f"**Fortress:** {stock['fortress']}/100")
             st.write(f"**Growth:** {stock['growth']}/100")
             st.write(f"**Momentum:** {stock['momentum']}/100")
@@ -329,7 +331,7 @@ with tab3:
 
     portfolio_input = st.text_area(
         "Portfolio Holdings",
-        value="MSFT, 500\nAAPL, 300\nNVDA, 700\nGME, 100\nBABA, 200",
+        value="MSFT, 500\nAAPL, 300\nNVDA, 700\nAMD, 200\nBABA, 200",
         height=180
     )
 
@@ -342,7 +344,7 @@ with tab3:
         st.divider()
 
         st.header("🛰 Portfolio Overview")
-        st.write(f"**Investor Profile:** {portfolio['profile']}")
+        st.write(f"**Investor Profile:** {portfolio.get('profile', portfolio_profile)}")
 
         col1, col2, col3 = st.columns(3)
 
@@ -393,7 +395,7 @@ with tab3:
 
         df = pd.DataFrame(portfolio["holdings"])
 
-        display_columns = [
+        desired_columns = [
             "ticker",
             "name",
             "profile",
@@ -406,6 +408,8 @@ with tab3:
             "valuation",
             "risk"
         ]
+
+        display_columns = [column for column in desired_columns if column in df.columns]
 
         st.dataframe(
             df[display_columns],
@@ -550,7 +554,7 @@ with tab5:
             st.divider()
 
             st.header(f"{stock_one['ticker']} vs {stock_two['ticker']}")
-            st.write(f"**Investor Profile:** {comparison['profile']}")
+            st.write(f"**Investor Profile:** {comparison.get('profile', comparison_profile)}")
 
             col1, col2 = st.columns(2)
 
