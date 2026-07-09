@@ -41,6 +41,11 @@ def format_number(value):
     return str(value)
 
 
+@st.cache_data
+def convert_df_to_csv(df):
+    return df.to_csv(index=False).encode("utf-8")
+
+
 st.title("🛰 Sentinel AI")
 st.subheader("Market Intelligence System")
 
@@ -57,6 +62,10 @@ tab1, tab2, tab3, tab4 = st.tabs([
     "Analysis History"
 ])
 
+
+# ==========================================================
+# TAB 1: SINGLE STOCK ANALYSIS
+# ==========================================================
 
 with tab1:
     ticker = st.text_input("Enter stock ticker", value="MSFT").upper()
@@ -184,6 +193,10 @@ with tab1:
             st.write(e)
 
 
+# ==========================================================
+# TAB 2: WATCHLIST SCANNER
+# ==========================================================
+
 with tab2:
     st.header("📡 Watchlist Scanner")
 
@@ -232,6 +245,15 @@ with tab2:
             use_container_width=True
         )
 
+        watchlist_csv = convert_df_to_csv(df[display_columns])
+
+        st.download_button(
+            label="Download Watchlist Scan as CSV",
+            data=watchlist_csv,
+            file_name="sentinel_watchlist_scan.csv",
+            mime="text/csv"
+        )
+
         st.divider()
 
         st.header("🏆 Top Sentinel Picks")
@@ -249,6 +271,10 @@ with tab2:
             st.write(f"**Risk:** {stock['risk']}/100")
             st.divider()
 
+
+# ==========================================================
+# TAB 3: PORTFOLIO GUARDIAN
+# ==========================================================
 
 with tab3:
     st.header("🛡 Portfolio Guardian")
@@ -341,6 +367,19 @@ with tab3:
             use_container_width=True
         )
 
+        portfolio_csv = convert_df_to_csv(df[display_columns])
+
+        st.download_button(
+            label="Download Portfolio Report as CSV",
+            data=portfolio_csv,
+            file_name="sentinel_portfolio_report.csv",
+            mime="text/csv"
+        )
+
+
+# ==========================================================
+# TAB 4: ANALYSIS HISTORY
+# ==========================================================
 
 with tab4:
     st.header("💾 Analysis History")
@@ -372,6 +411,15 @@ with tab4:
                 use_container_width=True
             )
 
+            history_csv = convert_df_to_csv(df)
+
+            st.download_button(
+                label="Download Analysis History as CSV",
+                data=history_csv,
+                file_name="sentinel_analysis_history.csv",
+                mime="text/csv"
+            )
+
             st.divider()
 
             st.header("📊 Score History Summary")
@@ -386,7 +434,10 @@ with tab4:
 
             with col3:
                 best_row = df.loc[df["overall"].idxmax()]
-                st.metric("Best Saved Score", f"{best_row['ticker']} — {best_row['overall']}/100")
+                st.metric(
+                    "Best Saved Score",
+                    f"{best_row['ticker']} — {best_row['overall']}/100"
+                )
 
             st.divider()
 
