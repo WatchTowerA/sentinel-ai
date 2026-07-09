@@ -10,6 +10,8 @@ from backend.analysis import analyze_company
 from backend.report import generate_report
 from backend.ai_report import generate_ai_report
 from backend.scanner import scan_tickers
+from backend.explainability import generate_score_reasons
+from backend.portfolio import analyze_portfolio
 
 
 st.set_page_config(
@@ -42,12 +44,16 @@ st.title("🛰 Sentinel AI")
 st.subheader("Market Intelligence System")
 
 st.write(
-    "Sentinel analyzes company fundamentals, momentum, valuation, and risk "
-    "to generate structured market intelligence reports."
+    "Sentinel analyzes company fundamentals, momentum, valuation, risk, "
+    "watchlists, and portfolio exposure."
 )
 
 
-tab1, tab2 = st.tabs(["Single Stock Analysis", "Watchlist Scanner"])
+tab1, tab2, tab3 = st.tabs([
+    "Single Stock Analysis",
+    "Watchlist Scanner",
+    "Portfolio Guardian"
+])
 
 
 with tab1:
@@ -55,7 +61,7 @@ with tab1:
 
     use_ai = st.checkbox("Generate Mistral AI analysis", value=False)
 
-    analyze_button = st.button("Analyze Stock")
+    analyze_button = st.button("Analyze Stock", key="single_stock_button")
 
     if analyze_button:
         try:
@@ -65,6 +71,7 @@ with tab1:
             with st.spinner("Sentinel is calculating scores..."):
                 analysis = analyze_company(data)
                 report = generate_report(data, analysis)
+                reasons = generate_score_reasons(data, analysis)
 
             st.divider()
 
@@ -104,6 +111,27 @@ with tab1:
 
             with col5:
                 st.metric("⚠ Risk", f"{analysis['risk']}/100")
+
+            st.divider()
+
+            st.header("🔎 Score Explanation")
+
+            col1, col2, col3 = st.columns(3)
+
+            with col1:
+                st.subheader("Strengths")
+                for item in reasons["strengths"]:
+                    st.write(f"✓ {item}")
+
+            with col2:
+                st.subheader("Weaknesses")
+                for item in reasons["weaknesses"]:
+                    st.write(f"– {item}")
+
+            with col3:
+                st.subheader("Risk Flags")
+                for item in reasons["risks"]:
+                    st.write(f"⚠ {item}")
 
             st.divider()
 
@@ -164,7 +192,7 @@ with tab2:
         height=180
     )
 
-    scan_button = st.button("Scan Watchlist")
+    scan_button = st.button("Scan Watchlist", key="watchlist_button")
 
     if scan_button:
         tickers = ticker_input.splitlines()
@@ -214,3 +242,95 @@ with tab2:
             st.write(f"**Valuation:** {stock['valuation']}/100")
             st.write(f"**Risk:** {stock['risk']}/100")
             st.divider()
+
+
+with tab3:
+    st.header("🛡 Portfolio Guardian")
+
+    st.write(
+        "Enter your holdings as ticker and dollar value. "
+        "Example: `MSFT, 500` means you have $500 invested in MSFT."
+    )
+
+    portfolio_input = st.text_area(
+        "Portfolio Holdings",
+        value="MSFT, 500\nAAPL, 300\nNVDA, 700\nGME, 100\nBABA, 200",
+        height=180
+    )
+
+    portfolio_button = st.button("Analyze Portfolio", key="portfolio_button")
+
+    if portfolio_button:
+        with st.spinner("Sentinel is analyzing your portfolio..."):
+            portfolio = analyze_portfolio(portfolio_input)
+
+        st.divider()
+
+        st.header("🛰 Portfolio Overview")
+
+        col1, col2, col3 = st.columns(3)
+
+        with col1:
+            st.metric("Total Portfolio Value", f"${portfolio['total_value']}")
+
+        with col2:
+            st.metric("Portfolio Score", f"{portfolio['portfolio_score']}/100")
+
+        with col3:
+            st.metric("Portfolio Risk", f"{portfolio['portfolio_risk']}/100")
+
+        st.progress(int(portfolio["portfolio_score"]) / 100)
+
+        st.divider()
+
+        st.header("🛡 Portfolio Warnings")
+
+        st.warning(portfolio["concentration_warning"])
+
+        largest = portfolio["largest_holding"]
+        highest_risk = portfolio["highest_risk"]
+        best = portfolio["best_score"]
+
+        col1, col2, col3 = st.columns(3)
+
+        with col1:
+            if largest:
+                st.subheader("Largest Holding")
+                st.write(f"**{largest['ticker']}**")
+                st.write(f"{largest['weight']}% of portfolio")
+
+        with col2:
+            if highest_risk:
+                st.subheader("Highest Risk")
+                st.write(f"**{highest_risk['ticker']}**")
+                st.write(f"Risk: {highest_risk['risk']}/100")
+
+        with col3:
+            if best:
+                st.subheader("Best Score")
+                st.write(f"**{best['ticker']}**")
+                st.write(f"Score: {best['overall']}/100")
+
+        st.divider()
+
+        st.header("📊 Holdings Breakdown")
+
+        df = pd.DataFrame(portfolio["holdings"])
+
+        display_columns = [
+            "ticker",
+            "name",
+            "value",
+            "weight",
+            "overall",
+            "fortress",
+            "growth",
+            "momentum",
+            "valuation",
+            "risk"
+        ]
+
+        st.dataframe(
+            df[display_columns],
+            use_container_width=True
+        )
