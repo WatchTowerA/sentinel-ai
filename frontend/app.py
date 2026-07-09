@@ -23,6 +23,9 @@ st.set_page_config(
 )
 
 
+PROFILES = ["Balanced", "Conservative", "Growth", "Speculative"]
+
+
 def format_number(value):
     if value == "Unavailable" or value is None:
         return "Unavailable"
@@ -56,6 +59,18 @@ st.write(
 )
 
 
+with st.expander("Investor Profile Guide"):
+    st.write("""
+**Balanced** — Uses a moderate mix of fortress, growth, momentum, valuation, and risk.
+
+**Conservative** — Prioritizes fortress strength, valuation, and lower risk.
+
+**Growth** — Prioritizes revenue growth and price momentum.
+
+**Speculative** — Prioritizes momentum and upside potential while tolerating more risk.
+""")
+
+
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
     "Single Stock Analysis",
     "Watchlist Scanner",
@@ -74,8 +89,9 @@ with tab1:
 
     profile = st.selectbox(
         "Investor Profile",
-        ["Balanced", "Conservative", "Growth", "Speculative"],
-        index=0
+        PROFILES,
+        index=0,
+        key="single_profile"
     )
 
     use_ai = st.checkbox("Generate Mistral AI analysis", value=False)
@@ -210,9 +226,16 @@ with tab1:
 with tab2:
     st.header("📡 Watchlist Scanner")
 
+    watchlist_profile = st.selectbox(
+        "Investor Profile",
+        PROFILES,
+        index=0,
+        key="watchlist_profile"
+    )
+
     st.write(
         "Enter multiple stock tickers. Sentinel will analyze and rank them "
-        "by final score."
+        "by final score using the selected investor profile."
     )
 
     ticker_input = st.text_area(
@@ -227,17 +250,19 @@ with tab2:
         tickers = ticker_input.splitlines()
 
         with st.spinner("Sentinel is scanning your watchlist..."):
-            results = scan_tickers(tickers)
+            results = scan_tickers(tickers, watchlist_profile)
 
         st.divider()
 
         st.header("🛰 Ranked Results")
+        st.write(f"**Investor Profile:** {watchlist_profile}")
 
         df = pd.DataFrame(results)
 
         display_columns = [
             "ticker",
             "name",
+            "profile",
             "overall",
             "fortress",
             "growth",
@@ -260,7 +285,7 @@ with tab2:
         st.download_button(
             label="Download Watchlist Scan as CSV",
             data=watchlist_csv,
-            file_name="sentinel_watchlist_scan.csv",
+            file_name=f"sentinel_watchlist_scan_{watchlist_profile.lower()}.csv",
             mime="text/csv"
         )
 
@@ -274,6 +299,7 @@ with tab2:
             st.subheader(f"{index}. {stock['ticker']} — {stock['overall']}/100")
 
             st.write(f"**Company:** {stock['name']}")
+            st.write(f"**Profile:** {stock['profile']}")
             st.write(f"**Fortress:** {stock['fortress']}/100")
             st.write(f"**Growth:** {stock['growth']}/100")
             st.write(f"**Momentum:** {stock['momentum']}/100")
@@ -288,6 +314,13 @@ with tab2:
 
 with tab3:
     st.header("🛡 Portfolio Guardian")
+
+    portfolio_profile = st.selectbox(
+        "Investor Profile",
+        PROFILES,
+        index=0,
+        key="portfolio_profile"
+    )
 
     st.write(
         "Enter your holdings as ticker and dollar value. "
@@ -304,11 +337,12 @@ with tab3:
 
     if portfolio_button:
         with st.spinner("Sentinel is analyzing your portfolio..."):
-            portfolio = analyze_portfolio(portfolio_input)
+            portfolio = analyze_portfolio(portfolio_input, portfolio_profile)
 
         st.divider()
 
         st.header("🛰 Portfolio Overview")
+        st.write(f"**Investor Profile:** {portfolio['profile']}")
 
         col1, col2, col3 = st.columns(3)
 
@@ -362,6 +396,7 @@ with tab3:
         display_columns = [
             "ticker",
             "name",
+            "profile",
             "value",
             "weight",
             "overall",
@@ -382,7 +417,7 @@ with tab3:
         st.download_button(
             label="Download Portfolio Report as CSV",
             data=portfolio_csv,
-            file_name="sentinel_portfolio_report.csv",
+            file_name=f"sentinel_portfolio_report_{portfolio_profile.lower()}.csv",
             mime="text/csv"
         )
 
@@ -468,10 +503,16 @@ with tab4:
 with tab5:
     st.header("⚖ Stock Comparison")
 
+    comparison_profile = st.selectbox(
+        "Investor Profile",
+        PROFILES,
+        index=0,
+        key="comparison_profile"
+    )
+
     st.write(
         "Compare two stocks side-by-side. Sentinel will analyze both companies "
-        "and show which one scores stronger based on fundamentals, growth, "
-        "momentum, valuation, and risk."
+        "using the selected investor profile."
     )
 
     col1, col2 = st.columns(2)
@@ -495,7 +536,11 @@ with tab5:
     if compare_button:
         try:
             with st.spinner("Sentinel is comparing both stocks..."):
-                comparison = compare_stocks(compare_ticker_one, compare_ticker_two)
+                comparison = compare_stocks(
+                    compare_ticker_one,
+                    compare_ticker_two,
+                    comparison_profile
+                )
 
             stock_one = comparison["stock_one"]
             stock_two = comparison["stock_two"]
@@ -505,6 +550,7 @@ with tab5:
             st.divider()
 
             st.header(f"{stock_one['ticker']} vs {stock_two['ticker']}")
+            st.write(f"**Investor Profile:** {comparison['profile']}")
 
             col1, col2 = st.columns(2)
 
@@ -579,7 +625,7 @@ with tab5:
             st.download_button(
                 label="Download Comparison as CSV",
                 data=comparison_csv,
-                file_name=f"sentinel_comparison_{stock_one['ticker']}_vs_{stock_two['ticker']}.csv",
+                file_name=f"sentinel_comparison_{stock_one['ticker']}_vs_{stock_two['ticker']}_{comparison_profile.lower()}.csv",
                 mime="text/csv"
             )
 
@@ -597,7 +643,8 @@ with tab5:
 
                 st.success(
                     f"{winner['ticker']} currently scores higher than "
-                    f"{loser['ticker']} by {score_gap} points."
+                    f"{loser['ticker']} by {score_gap} points "
+                    f"under the {comparison_profile} profile."
                 )
 
                 st.write(f"**Winner:** {winner['ticker']} — {winner['overall']}/100")
@@ -623,7 +670,7 @@ with tab5:
                 st.write(
                     "This is not a buy/sell recommendation. Sentinel is comparing "
                     "available data quality, financial strength, momentum, valuation, "
-                    "and risk."
+                    "and risk based on the selected investor profile."
                 )
 
         except Exception as e:

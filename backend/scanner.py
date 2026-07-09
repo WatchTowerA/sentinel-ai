@@ -2,7 +2,7 @@ from backend.market_data import get_company_data
 from backend.analysis import analyze_company
 
 
-def scan_tickers(tickers):
+def scan_tickers(tickers, profile_name="Balanced"):
     results = []
 
     for ticker in tickers:
@@ -13,11 +13,12 @@ def scan_tickers(tickers):
 
         try:
             data = get_company_data(ticker)
-            analysis = analyze_company(data)
+            analysis = analyze_company(data, profile_name)
 
             results.append({
                 "ticker": ticker,
                 "name": data["name"],
+                "profile": analysis["profile"],
                 "price": data["price"],
                 "pe_ratio": data["pe_ratio"],
                 "six_month_return": data["six_month_return"],
@@ -34,6 +35,7 @@ def scan_tickers(tickers):
             results.append({
                 "ticker": ticker,
                 "name": "Error",
+                "profile": profile_name,
                 "price": "Unavailable",
                 "pe_ratio": "Unavailable",
                 "six_month_return": "Unavailable",

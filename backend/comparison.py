@@ -2,19 +2,20 @@ from backend.market_data import get_company_data
 from backend.analysis import analyze_company
 
 
-def compare_stocks(ticker_one, ticker_two):
+def compare_stocks(ticker_one, ticker_two, profile_name="Balanced"):
     ticker_one = ticker_one.strip().upper()
     ticker_two = ticker_two.strip().upper()
 
     data_one = get_company_data(ticker_one)
     data_two = get_company_data(ticker_two)
 
-    analysis_one = analyze_company(data_one)
-    analysis_two = analyze_company(data_two)
+    analysis_one = analyze_company(data_one, profile_name)
+    analysis_two = analyze_company(data_two, profile_name)
 
     stock_one = {
         "ticker": ticker_one,
         "name": data_one["name"],
+        "profile": analysis_one["profile"],
         "price": data_one["price"],
         "market_cap": data_one["market_cap"],
         "pe_ratio": data_one["pe_ratio"],
@@ -34,6 +35,7 @@ def compare_stocks(ticker_one, ticker_two):
     stock_two = {
         "ticker": ticker_two,
         "name": data_two["name"],
+        "profile": analysis_two["profile"],
         "price": data_two["price"],
         "market_cap": data_two["market_cap"],
         "pe_ratio": data_two["pe_ratio"],
@@ -61,6 +63,7 @@ def compare_stocks(ticker_one, ticker_two):
         loser = None
 
     return {
+        "profile": profile_name,
         "stock_one": stock_one,
         "stock_two": stock_two,
         "winner": winner,

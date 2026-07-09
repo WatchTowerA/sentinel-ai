@@ -2,7 +2,7 @@ from backend.market_data import get_company_data
 from backend.analysis import analyze_company
 
 
-def analyze_portfolio(portfolio_text):
+def analyze_portfolio(portfolio_text, profile_name="Balanced"):
     holdings = []
     total_value = 0
 
@@ -39,13 +39,14 @@ def analyze_portfolio(portfolio_text):
 
         try:
             data = get_company_data(ticker)
-            analysis = analyze_company(data)
+            analysis = analyze_company(data, profile_name)
 
             weight = (value / total_value) * 100 if total_value > 0 else 0
 
             results.append({
                 "ticker": ticker,
                 "name": data["name"],
+                "profile": analysis["profile"],
                 "value": value,
                 "weight": round(weight, 2),
                 "overall": analysis["overall"],
@@ -60,6 +61,7 @@ def analyze_portfolio(portfolio_text):
             results.append({
                 "ticker": ticker,
                 "name": "Error",
+                "profile": profile_name,
                 "value": value,
                 "weight": round((value / total_value) * 100, 2) if total_value > 0 else 0,
                 "overall": 0,
@@ -103,6 +105,7 @@ def analyze_portfolio(portfolio_text):
         )
 
     return {
+        "profile": profile_name,
         "total_value": round(total_value, 2),
         "portfolio_score": round(portfolio_score, 1),
         "portfolio_risk": round(portfolio_risk, 1),
