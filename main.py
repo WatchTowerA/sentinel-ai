@@ -2,6 +2,7 @@ from backend.market_data import get_company_data
 from backend.analysis import analyze_company
 from backend.report import generate_report
 from backend.ai_report import generate_ai_report
+from backend.explainability import generate_score_reasons
 
 
 print("""
@@ -19,6 +20,8 @@ try:
     data = get_company_data(ticker)
 
     analysis = analyze_company(data)
+
+    reasons = generate_score_reasons(data, analysis)
 
     report = generate_report(data, analysis)
 
@@ -86,6 +89,25 @@ FINAL SENTINEL SCORE:
 {analysis['overall']}/100
 
 """)
+
+
+    print("""
+================================
+      🔎 SCORE EXPLANATION
+================================
+""")
+
+    print("Strengths:")
+    for item in reasons["strengths"]:
+        print("✓", item)
+
+    print("\nWeaknesses:")
+    for item in reasons["weaknesses"]:
+        print("–", item)
+
+    print("\nRisk Flags:")
+    for item in reasons["risks"]:
+        print("⚠", item)
 
 
     print(report)
