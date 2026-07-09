@@ -1,6 +1,7 @@
 from backend.market_data import get_company_data
 from backend.analysis import analyze_company
 from backend.report import generate_report
+from backend.ai_report import generate_ai_report
 
 
 print("""
@@ -20,6 +21,8 @@ try:
     analysis = analyze_company(data)
 
     report = generate_report(data, analysis)
+
+    ai_report = generate_ai_report(data, analysis)
 
 
     print(f"""
@@ -74,6 +77,15 @@ FINAL SENTINEL SCORE:
 
 
     print(report)
+
+
+    print("""
+================================
+      🤖 MISTRAL AI ANALYSIS
+================================
+""")
+
+    print(ai_report)
 
 
 except Exception as e:
