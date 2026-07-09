@@ -1,5 +1,6 @@
 from backend.market_data import get_company_data
-from backend.scoring import calculate_score
+from backend.analysis import analyze_company
+from backend.report import generate_report
 
 
 print("""
@@ -16,21 +17,16 @@ ticker = input("Enter stock ticker: ").upper()
 try:
     data = get_company_data(ticker)
 
-    print("\nDEBUG: Market data loaded")
+    analysis = analyze_company(data)
 
-    score = calculate_score(data)
-
-    print("\nDEBUG: Score calculated")
-
-
-    print("""
-================================
-        COMPANY REPORT
-================================
-""")
+    report = generate_report(data, analysis)
 
 
     print(f"""
+================================
+        COMPANY REPORT
+================================
+
 Company:
 {data['name']}
 
@@ -53,9 +49,31 @@ Revenue Growth:
 {data['revenue_growth']}
 
 
-🛰 SENTINEL SCORE:
-{score}/100
+================================
+      🛰 SENTINEL RATING
+================================
+
+🏰 Fortress:
+{analysis['fortress']}/100
+
+🚀 Growth Engine:
+{analysis['growth']}/100
+
+💰 Valuation:
+{analysis['valuation']}/100
+
+⚠ Risk:
+{analysis['risk']}/100
+
+
+FINAL SENTINEL SCORE:
+
+{analysis['overall']}/100
+
 """)
+
+
+    print(report)
 
 
 except Exception as e:
