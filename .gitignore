@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 .vscode/
 git init
+analysis_history.db
